@@ -102,8 +102,10 @@ const packageKeyExpr = `arrayMap(
 // document_version as a tuple (v1.2.3, 1.2, chart-1.12.7 all parse), a
 // pre-release ("-rc.1") below its release, build metadata ("+build.4")
 // ignored, ingested_at as the tie-breaker
-// and the only key when the version has no number. %s is the table alias.
-const latestKey = "(arrayMap(x -> toUInt64OrZero(x), extractAll(splitByRegexp('[-+]', %[1]s.document_version)[1], '\\d+')), position(%[1]s.document_version, '-') = 0, %[1]s.ingested_at)"
+// and the only key when the version has no number. An image digest
+// (sha256:<64 hex>, what Syft writes for an untagged image) is not a version,
+// so its digits are skipped and ingested_at decides (#686). %s is the table alias.
+const latestKey = "(if(match(%[1]s.document_version, '^sha256:[a-f0-9]{64}$'), [], arrayMap(x -> toUInt64OrZero(x), extractAll(splitByRegexp('[-+]', %[1]s.document_version)[1], '\\d+'))), position(%[1]s.document_version, '-') = 0, %[1]s.ingested_at)"
 
 // QueryProjects fetches a grouped project listing.
 //

@@ -3,6 +3,7 @@ package clickhouse
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 
 // "Latest" is the highest version, not the last ingest (#494): a backfill
 // ingests versions in arbitrary order.
-func TestProjectLatestIsHighestVersion(t *testing.T) {
+func TestProjectLatestIsHighestVersionSeeded(t *testing.T) {
 	c := testClient(t)
 	ctx := context.Background()
 	suffix := uuid.New().String()[:8]
@@ -40,6 +41,11 @@ func TestProjectLatestIsHighestVersion(t *testing.T) {
 			{uuid.NewString(), "abc", now.Add(-2 * time.Hour)},
 			{uuid.NewString(), "", now.Add(-1 * time.Hour)},
 		}, 1, ""},
+		// The older digest starts with higher digits, which used to win (#686).
+		{"image digests fall back to ingest time", []sb{
+			{uuid.NewString(), "sha256:9e8d7c6b" + strings.Repeat("c", 56), now.Add(-2 * time.Hour)},
+			{uuid.NewString(), "sha256:1a2b3c4d" + strings.Repeat("e", 56), now.Add(-1 * time.Hour)},
+		}, 1, "sha256:1a2b3c4d…"},
 	}
 
 	var ids []string
